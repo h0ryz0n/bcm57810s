@@ -35,7 +35,7 @@ modinfo drivers/net/ethernet/broadcom/bnx2x/bnx2x.ko | grep -E "filename|vermagi
 ```bash
 # if you compiled on a different machine, transfer bnx2x.ko via scp
 # note: build and destination machines must run the exact same kernel version (uname -r)
-# assuming you are root
+# assuming you are root on dest machine
 mkdir -p /lib/modules/$(uname -r)/updates/
 cp bnx2x.ko /lib/modules/$(uname -r)/updates/
 
@@ -58,8 +58,8 @@ modinfo bnx2x | grep -E "filename|mask_tx_fault"
 
 ```bash
 # replace <iface> with your actual interface name (e.g. enp1s0f0)
-sudo ethtool -s <iface> autoneg off speed 2500 duplex full
-sudo ip link set <iface> up
+ethtool -s <iface> autoneg off speed 2500 duplex full
+ip link set <iface> up
 ethtool <iface> | grep -E "Speed|Link detected"
 ```
 
@@ -93,11 +93,11 @@ iface <iface>.835 inet manual
 
 ```bash
 # remove override module and options to revert to stock Debian driver
-sudo rm -f /lib/modules/\$(uname -r)/updates/bnx2x.ko.xz
-sudo rm -f /etc/modprobe.d/bnx2x.conf
-sudo depmod -a
-sudo update-initramfs -u
-sudo modprobe -r bnx2x && sudo modprobe bnx2x
+rm -f /lib/modules/\$(uname -r)/updates/bnx2x.ko.xz
+rm -f /etc/modprobe.d/bnx2x.conf
+depmod -a
+update-initramfs -u
+modprobe -r bnx2x && modprobe bnx2x
 ```
 
 ---
