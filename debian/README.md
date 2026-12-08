@@ -25,8 +25,7 @@ patch -p1 < bnx2x_warpcore_8727_2_5g_sgmii_txfault.patch
 make -C /lib/modules/$(uname -r)/build M=$(pwd)/drivers/net/ethernet/broadcom/bnx2x modules
 modinfo drivers/net/ethernet/broadcom/bnx2x/bnx2x.ko | grep -E "filename|vermagic|mask_tx_fault"
 
-# compress the module (Debian 13 uses .xz)
-xz -k drivers/net/ethernet/broadcom/bnx2x/bnx2x.ko
+# the module is in drivers/net/ethernet/broadcom/bnx2x/bnx2x.ko
 ```
 
 ---
@@ -34,21 +33,22 @@ xz -k drivers/net/ethernet/broadcom/bnx2x/bnx2x.ko
 ## INSTALL ON DESTINATION MACHINE
 
 ```bash
-# if you compiled on a different machine, transfer bnx2x.ko.xz via scp to /tmp/ first
+# if you compiled on a different machine, transfer bnx2x.ko via scp
 # note: build and destination machines must run the exact same kernel version (uname -r)
-sudo mkdir -p /lib/modules/$(uname -r)/updates/
-sudo mv /tmp/bnx2x.ko.xz /lib/modules/$(uname -r)/updates/
+# assuming you are root
+mkdir -p /lib/modules/$(uname -r)/updates/
+cp bnx2x.ko /lib/modules/$(uname -r)/updates/
 
 # assuming you want to mask tx_fault on both ports, but:
 # mask_tx_fault=1 -> disable TX_FAULT on port0
 # mask_tx_fault=2 -> disable TX_FAULT on port1
 # mask_tx_fault=3 -> disable TX_FAULT on both ports
-echo "options bnx2x mask_tx_fault=3" | sudo tee /etc/modprobe.d/bnx2x.conf
-sudo depmod -a
-sudo update-initramfs -u
+echo "options bnx2x mask_tx_fault=3" | tee /etc/modprobe.d/bnx2x.conf
+depmod -a
+update-initramfs -u
 
 # reload module (or reboot) and check it loads from updates/
-sudo modprobe -r bnx2x && sudo modprobe bnx2x
+modprobe -r bnx2x && modprobe bnx2x
 modinfo bnx2x | grep -E "filename|mask_tx_fault"
 ```
 
