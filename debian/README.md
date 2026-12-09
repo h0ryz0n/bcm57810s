@@ -2,7 +2,7 @@
 
 Compile and install the patched Broadcom `bnx2x` kernel module (e.g. BCM57810S) to enable 2.5 Gbps SGMII and ignore SFP `TX_FAULT` signals for GPON ONT sticks (such as Huawei MA5671A) on Debian.
 
-> **Prerequisite:** Card NVM registers `35` (port 0) and `36` (port 1) must already be unlocked to `0x70` via Broadcom `ediag.efi`.
+> **Prerequisite:** Card NVM registers `35` (port 0) and `36` (port 1) must already be unlocked to `0x70` via Broadcom `ediag.efi` (and `33`/`34` set to `0x30` if `Invalid link_config` appears in `dmesg`).
 
 ---
 
@@ -55,7 +55,6 @@ modinfo bnx2x | grep -E "filename|mask_tx_fault"
 echo "bnx2x" | tee -a /etc/initramfs-tools/modules
 depmod -a
 update-initramfs -u
-
 ```
 
 ---
@@ -63,7 +62,7 @@ update-initramfs -u
 ## FORCE 2.5G LINK (MANUAL TEST)
 
 ```bash
-# replace <iface> with your actual interface name (e.g. enp1s0f0)
+# replace <iface> with your actual interface name (e.g. enp8s0)
 ethtool -s <iface> autoneg off speed 2500 duplex full
 ip link set <iface> up
 ethtool <iface> | grep -E "Speed|Link detected"
@@ -71,10 +70,11 @@ ethtool <iface> | grep -E "Speed|Link detected"
 
 ---
 
-## PERSISTENT NETWORK CONFIG (`/etc/network/interfaces`)
+## PERSISTENT NETWORK CONFIG (`/etc/network/interfaces.d/bnx2x`)
 
 ```text
-# physical interface forced to 2.5G (replace <iface> with your interface, e.g. enp1s0f0)
+# physical interface forced to 2.5G (replace <iface> with your interface, e.g. enp8s0)
+allow-hotplug <iface>
 auto <iface>
 iface <iface> inet manual
     pre-up /sbin/ethtool -s <iface> autoneg off speed 2500 duplex full
@@ -85,13 +85,19 @@ auto <iface>:1
 iface <iface>:1 inet static
     address 192.168.1.1/24
 
-# ISP VLAN sub-interface (e.g. VLAN 1036 for Vodafone, VLAN 835 for TIM, VLAN 100 for Fastweb/WindTre, check on official sites)
-auto <iface>.835
-iface <iface>.835 inet manual
+# ISP VLAN sub-interface (e.g. VLAN 1036 for Vodafone, VLAN 835 for TIM, VLAN 100 for Fastweb/WindTre)
+auto <iface>.1036
+iface <iface>.1036 inet manual
     vlan-raw-device <iface>
+
+# automatic PPPoE connection at boot (uses /etc/ppp/peers/isp)
+auto ppp0
+iface ppp0 inet ppp
+    provider isp
+    pre-up /sbin/ip link set <iface>.1036 up
 ```
 
-*(If your ISP uses IPoE/DHCP instead of PPPoE on the VLAN, change `inet manual` to `inet dhcp` on `<iface>.835`)*
+*(If your ISP uses IPoE/DHCP instead of PPPoE on the VLAN, remove the `ppp0` block and change `inet manual` to `inet dhcp` on `<iface>.1036`)*
 
 ---
 
@@ -101,9 +107,48 @@ iface <iface>.835 inet manual
 # remove override module and options to revert to stock Debian driver
 rm -f /lib/modules/\$(uname -r)/updates/bnx2x.ko.xz
 rm -f /etc/modprobe.d/bnx2x.conf
+sed -i '/^bnx2x\$/d' /etc/initramfs-tools/modules
 depmod -a
 update-initramfs -u
 modprobe -r bnx2x && modprobe bnx2x
+```
+
+---
+
+## PPPOE SETUP (E.G. VODAFONE ITALIA FTTH)
+
+```bash
+# install required packages (ppp includes kernel-mode rp-pppoe.so)
+apt update && apt install -y ppp vlan ethtool
+
+# check GPON stick optical sync first (must return curr_state=5 / O5)
+# ssh root@192.168.1.10 "onu ploam_state_get"
+
+# add PPPoE credentials (e.g. vodafoneadsl / vodafoneadsl)
+echo '"vodafoneadsl" * "vodafoneadsl"' | tee -a /etc/ppp/chap-secrets /etc/ppp/pap-secrets
+
+# create peer config (replace <iface> and VLAN ID: 1036 for Vodafone, 835 for TIM/Dimensione/Aruba, etc.)
+cat << 'EOF' | tee /etc/ppp/peers/isp
+plugin rp-pppoe.so
+<iface>.1036
+user "vodafoneadsl"
+noauth
+defaultroute
+replacedefaultroute
+usepeerdns
+mtu 1492
+mru 1492
+persist
+maxfail 0
+lcp-echo-interval 10
+lcp-echo-failure 3
+EOF
+
+# manual test
+pon isp
+ip addr show ppp0
+ping -I ppp0 -c 4 1.1.1.1
+# poff isp  # to disconnect
 ```
 
 ---
