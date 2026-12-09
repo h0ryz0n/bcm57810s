@@ -85,7 +85,7 @@ auto <iface>:1
 iface <iface>:1 inet static
     address 192.168.1.1/24
 
-# ISP VLAN sub-interface (e.g. VLAN 835 for TIM/Vodafone/Dimensione, VLAN 100 for Fastweb/WindTre)
+# ISP VLAN sub-interface (e.g. VLAN 1036 for Vodafone, VLAN 835 for TIM, VLAN 100 for Fastweb/WindTre, check on official sites)
 auto <iface>.835
 iface <iface>.835 inet manual
     vlan-raw-device <iface>
