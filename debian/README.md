@@ -149,6 +149,12 @@ pon isp
 ip addr show ppp0
 ping -I ppp0 -c 4 1.1.1.1
 # poff isp  # to disconnect
+
+# check PPPoE logs & status
+journalctl -t pppd -n 30 --no-pager   # or -f to follow live
+# Common errors:
+# - "Timeout waiting for PADO packets" -> wrong VLAN ID (try 1036 vs 835) or GPON stick not in O5 state
+# - "CHAP/PAP authentication failed"   -> check /etc/ppp/chap-secrets & pap-secrets credentials
 ```
 
 ---
