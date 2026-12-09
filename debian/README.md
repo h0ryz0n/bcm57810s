@@ -38,7 +38,7 @@ modinfo drivers/net/ethernet/broadcom/bnx2x/bnx2x.ko | grep -E "filename|vermagi
 
 # assuming you are root on dest machine
 mkdir -p /lib/modules/$(uname -r)/updates/
-xz -k --check=crc32 bnx2x.ko
+xz -k --check=crc32 bnx2x.ko  # CAVEAT: try without compression if this doesn't work
 cp bnx2x.ko.xz /lib/modules/$(uname -r)/updates/
 
 # assuming you want to mask tx_fault on both ports, but:
