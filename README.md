@@ -1,10 +1,10 @@
 # Broadcom BCM57810S & MA5671A SFP+ GPON Notes
-
-Experimenting with NICs, firmware, and kernel drivers to bypass an ISP router with an integrated/proprietary ONT.
-This repository collects technical resources gathered online alongside my personal documentation:
-background theory, command outputs, compiled drivers, source files, test logs, and notes that walk through my path to breaking free from ISP lock-in.
-Refer to the README.md files in each subdirectory for deep dives into specific topics and Linux distributions.
-
+  
+Experimenting with NICs, firmware, and kernel drivers to bypass an ISP router with an integrated/proprietary ONT.  
+This repository collects technical resources gathered online alongside my personal documentation:  
+background theory, command outputs, compiled drivers, source files, test logs, and notes that walk through my path to breaking free from ISP lock-in.  
+Refer to the README.md files in each subdirectory for deep dives into specific topics and Linux distributions.  
+  
 ## Hardware & Setup
 
 * **Hardware:** 10Gtek® 10Gb PCI-E NIC Dual SFP+ Port board (Chipset: **Broadcom BCM57810S**)
