@@ -3,6 +3,7 @@
 Playing with my network board, firmwares and drivers.  
 This repo is intended as a collection of material found on the internet with some comments I added.  
 I'll keep here all my outputs, drivers compiled, some src files, infos & notes.
+For more infos/tests/outputs, you can find README.md in sub-directories.
 
 ## Hardware & Setup
 
