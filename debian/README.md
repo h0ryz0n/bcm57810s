@@ -17,7 +17,7 @@ tar -xf /usr/src/linux-source-*.tar.xz
 cd linux-source-*/
 
 # let's get the patch from JAMESMTL repo
-wget https://githubusercontent.com
+wget https://raw.githubusercontent.com/JAMESMTL/snippets/refs/heads/master/bnx2x/patches/bnx2x_warpcore_8727_2_5g_sgmii_txfault.patch
 
 # dry run, patch, compile, verify
 patch --dry-run -p1 < bnx2x_warpcore_8727_2_5g_sgmii_txfault.patch
@@ -35,21 +35,27 @@ modinfo drivers/net/ethernet/broadcom/bnx2x/bnx2x.ko | grep -E "filename|vermagi
 ```bash
 # if you compiled on a different machine, transfer bnx2x.ko via scp
 # note: build and destination machines must run the exact same kernel version (uname -r)
+
 # assuming you are root on dest machine
 mkdir -p /lib/modules/$(uname -r)/updates/
-cp bnx2x.ko /lib/modules/$(uname -r)/updates/
+xz -k --check=crc32 bnx2x.ko
+cp bnx2x.ko.xz /lib/modules/$(uname -r)/updates/
 
 # assuming you want to mask tx_fault on both ports, but:
 # mask_tx_fault=1 -> disable TX_FAULT on port0
 # mask_tx_fault=2 -> disable TX_FAULT on port1
 # mask_tx_fault=3 -> disable TX_FAULT on both ports
 echo "options bnx2x mask_tx_fault=3" | tee /etc/modprobe.d/bnx2x.conf
-depmod -a
-update-initramfs -u
 
 # reload module (or reboot) and check it loads from updates/
 modprobe -r bnx2x && modprobe bnx2x
 modinfo bnx2x | grep -E "filename|mask_tx_fault"
+
+# if OK, force module update on initramfs and rebuild to make persistent on reboot
+echo "bnx2x" | tee -a /etc/initramfs-tools/modules
+depmod -a
+update-initramfs -u
+
 ```
 
 ---
